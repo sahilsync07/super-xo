@@ -1,0 +1,462 @@
+:root {
+    --bg-gradient: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+    --bg-color: #f7f9fc;
+    --primary-color: #6c5ce7;
+    --text-color: #2d3436;
+
+    /* Grid Lines */
+    --line-color-thick: #2d3436;
+    /* Dark for main grid */
+    --line-color-thin: #b2bec3;
+    /* Lighter for mini grids */
+
+    /* Cute Palette */
+    --x-color: #ff7675;
+    --o-color: #74b9ff;
+    --x-bg: rgba(255, 118, 117, 0.1);
+    --o-bg: rgba(116, 185, 255, 0.1);
+
+    /* Highlights */
+    --valid-target-bg: rgba(255, 248, 225, 0.6);
+    /* Very subtle yellow */
+    --valid-target-border: #ffeaa7;
+
+    --font-heading: 'Fredoka', sans-serif;
+    --font-body: 'Nunito', sans-serif;
+
+    --shadow-md: 0 10px 15px rgba(0, 0, 0, 0.1);
+    --radius-lg: 24px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: var(--font-body);
+    background: var(--bg-gradient);
+    color: var(--text-color);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+}
+
+.app-container {
+    width: 100%;
+    max-width: 600px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    height: 100vh;
+    justify-content: center;
+}
+
+/* Header Styles */
+header {
+    text-align: center;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.game-title {
+    font-family: var(--font-heading);
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: var(--text-color);
+    letter-spacing: 1px;
+}
+
+.x-style {
+    color: var(--x-color);
+}
+
+.o-style {
+    color: var(--o-color);
+}
+
+.status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    padding: 10px 20px;
+    border-radius: 50px;
+    box-shadow: var(--shadow-md);
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.player-indicator {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0.5;
+    transition: all 0.3s ease;
+    transform: scale(0.9);
+}
+
+.player-indicator.active {
+    opacity: 1;
+    transform: scale(1.1);
+    font-weight: bold;
+}
+
+.avatar {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    background: #eee;
+    margin-bottom: 2px;
+}
+
+.x-avatar {
+    color: var(--x-color);
+    background: var(--x-bg);
+}
+
+.o-avatar {
+    color: var(--o-color);
+    background: var(--o-bg);
+}
+
+.message-box {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--primary-color);
+    min-width: 120px;
+    text-align: center;
+}
+
+/* --- THE BOARD (TIC TAC TOE LAYOUT) --- */
+
+.game-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    width: min(90vw, 500px, 55vh);
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+    /* Create the THICK global grid lines using gap + background approach or manual borders */
+    /* Using manual borders on macro-cells is cleaner for transparency */
+    gap: 0;
+}
+
+/* Macro Cell (The 9 Big Grids) */
+.macro-cell {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 6px;
+    /* Space between the thick line and the mini-grid */
+    position: relative;
+    transition: background 0.3s ease;
+}
+
+/* Global Grid Lines (Thick) */
+.macro-cell:nth-child(3n+1) {
+    border-right: 4px solid var(--line-color-thick);
+}
+
+.macro-cell:nth-child(3n+2) {
+    border-right: 4px solid var(--line-color-thick);
+}
+
+.macro-cell:nth-child(-n+6) {
+    border-bottom: 4px solid var(--line-color-thick);
+}
+
+/* Removing borders from the edges to make it look like a hashtag # */
+/* Actually, standard is usually open edges or boxed. User asked for "Tic Tac Toe". standard is # */
+/* The above nth-child logic adds internal borders only. Correct. */
+
+/* State: Valid Target */
+.macro-cell.valid-target {
+    background: var(--valid-target-bg);
+    animation: highlight-pulse 2s infinite;
+}
+
+@keyframes highlight-pulse {
+    0% {
+        background: rgba(255, 248, 225, 0.4);
+    }
+
+    50% {
+        background: rgba(255, 248, 225, 0.8);
+    }
+
+    100% {
+        background: rgba(255, 248, 225, 0.4);
+    }
+}
+
+/* State: Completed Overlay */
+.macro-cell.completed::after {
+    content: attr(data-winner);
+    position: absolute;
+    top: 5%;
+    left: 5%;
+    width: 90%;
+    height: 90%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: var(--font-heading);
+    font-size: 5rem;
+    /* Semi-transparent background to cover the small grid */
+    background: rgba(255, 255, 255, 0.01);
+    z-index: 10;
+    text-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    animation: pop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Custom coloring for giant letters */
+.macro-cell[data-winner="X"]::after {
+    color: var(--x-color);
+    text-shadow: 0 0 20px rgba(255, 118, 117, 0.4);
+}
+
+.macro-cell[data-winner="O"]::after {
+    color: var(--o-color);
+    text-shadow: 0 0 20px rgba(116, 185, 255, 0.4);
+}
+
+.macro-cell[data-winner="D"]::after {
+    content: "-";
+    color: #b2bec3;
+}
+
+/* Micro Cell (The 81 Small Cells) */
+.cell {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: var(--font-heading);
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: transparent;
+    user-select: none;
+    outline: none;
+}
+
+/* Micro Grid Lines (Thin) */
+/* We need to apply borders to the cells depending on their position within the macro-cell */
+/* 0 1 2 */
+/* 3 4 5 */
+/* 6 7 8 */
+
+.cell:nth-child(3n+1),
+.cell:nth-child(3n+2) {
+    border-right: 2px solid var(--line-color-thin);
+}
+
+.cell:nth-child(-n+6) {
+    border-bottom: 2px solid var(--line-color-thin);
+}
+
+.cell:hover {
+    background: rgba(0, 0, 0, 0.02);
+}
+
+.macro-cell.valid-target .cell:not(.taken):hover {
+    background: rgba(0, 0, 0, 0.05);
+    /* Slightly darker hover for valid moves */
+    cursor: pointer;
+}
+
+/* Taking a spot */
+.cell.taken {
+    cursor: default;
+}
+
+.cell.x {
+    color: var(--x-color);
+}
+
+.cell.o {
+    color: var(--o-color);
+}
+
+/* Buttons & Modals (Preserved from previous step) */
+.btn-primary {
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 1.1rem;
+    font-family: var(--font-heading);
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3);
+    transition: transform 0.2s, box-shadow 0.2s;
+    margin-top: 20px;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(108, 92, 231, 0.4);
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    opacity: 1;
+    transition: opacity 0.3s;
+    backdrop-filter: blur(5px);
+}
+
+.modal.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.modal-content {
+    background: white;
+    padding: 40px;
+    width: 400px;
+    max-width: 90%;
+    text-align: center;
+    box-shadow: var(--shadow-md);
+    position: relative;
+    border: 4px dashed #dfe6e9;
+}
+
+/* Doodle Theme */
+.doodle-theme {
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    border: 3px solid #6c5ce7;
+    background: #fff url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%239C92AC' fill-opacity='0.1' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.doodle-title {
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    margin-bottom: 2rem;
+    color: var(--text-color);
+    position: relative;
+    display: inline-block;
+}
+
+.doodle-title::after {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: #fab1a0;
+    border-radius: 2px;
+}
+
+.input-wrapper {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.input-wrapper label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    padding-left: 10px;
+}
+
+.input-wrapper input {
+    width: 100%;
+    padding: 12px 20px;
+    border: 2px solid #dfe6e9;
+    border-radius: 25px;
+    font-size: 1rem;
+    font-family: var(--font-body);
+    outline: none;
+    transition: border-color 0.3s;
+}
+
+.input-wrapper input:focus {
+    border-color: var(--primary-color);
+}
+
+@keyframes pop-in {
+    0% {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+#win-title {
+    font-family: var(--font-heading);
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    color: var(--primary-color);
+}
+
+#win-message {
+    font-size: 1.2rem;
+    margin-bottom: 25px;
+    color: var(--text-color);
+}
+
+/* Responsive */
+@media (max-width: 500px) {
+    .app-container {
+        padding: 10px;
+    }
+
+    .macro-cell.completed::after {
+        font-size: 3rem;
+    }
+
+    .game-title {
+        font-size: 2rem;
+    }
+
+    .macro-cell:nth-child(3n+1) {
+        border-right-width: 3px;
+    }
+
+    .macro-cell:nth-child(3n+2) {
+        border-right-width: 3px;
+    }
+
+    .macro-cell:nth-child(-n+6) {
+        border-bottom-width: 3px;
+    }
+
+    .cell:nth-child(3n+1),
+    .cell:nth-child(3n+2) {
+        border-right-width: 1px;
+    }
+
+    .cell:nth-child(-n+6) {
+        border-bottom-width: 1px;
+    }
+}
